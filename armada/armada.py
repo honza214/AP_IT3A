@@ -1,4 +1,5 @@
 import random
+import json
 
 class Vojak:
     def __init__(self,jmeno:str, hodnost:str, zdravi:int = 100, energie:int = 100 ):
@@ -25,6 +26,14 @@ class Vojak:
         if self.zdravi <= 0:
             self.zdravi = 0
         return f"{self.hodnost} {self.jmeno} v bitvě utržil zranění {zraneni}% (Zbývá {self.zdravi}% zdraví)"
+    
+    def toDict(self):
+        return{
+            "jmeno" : self.jmeno,
+            "hodnost" : self.hodnost,
+            "zdravi" : self.zdravi,
+            "energie" : self.energie
+        }
         
 
 class Armada:
@@ -63,7 +72,32 @@ class Armada:
         for v in self.vojaci:
             print(v.bitva())
         self.odstranPadle()
-            
+
+    def ulozDoSouboru(self, nazevSouboru = "armada.json"):
+        dataKUlozeni = []
+        for i in self.vojaci:
+            dataKUlozeni.append(i.toDict())
+        
+        with open(nazevSouboru, mode = "w", encoding="utf-8") as soubor:
+            json.dump(dataKUlozeni, soubor, ensure_ascii= False, indent=2)
+        print(f"Úspěšně uloženo do souboru {nazevSouboru}")
+
+    def nactiZeSouboru(self, nazevSouboru = "armada.json"):
+        try:
+            with open(nazevSouboru, mode="r", encoding="utf-8") as soubor:
+                nactenaData = json.load(soubor)
+            self.vojaci = []
+            for dataVojaka in nactenaData:
+                novyVojak = Vojak(
+                    jmeno = dataVojaka["jmeno"],
+                    hodnost = dataVojaka["hodnost"],
+                    zdravi = dataVojaka["zdravi"],
+                    energie = dataVojaka["energie"]
+                )
+                self.vojaci.append(novyVojak)
+            print(f"Úspěšně načtená armáda ze souboru {nazevSouboru} (Počet vojáků je {len(self.vojaci)})")
+        except FileNotFoundError:
+            print(f"Chyba! soubor {nazevSouboru} neexistuje.")
     
     
 #vojak = Vojak("Tonda","Vojín")
@@ -96,9 +130,12 @@ while True:
     print("3. Trénink vojáků")
     print("4. Hromadná bitva")
     print("5. konec programu")
+    print("6. Uložit armádu")
+    print("7. Načti armádu")
+
     print(30 * "-")
 
-    volba = input("Zadej číslo akce 1-5: ")
+    volba = input("Zadej číslo akce 1-7: ")
 
     match volba:
         case "1":
@@ -122,6 +159,13 @@ while True:
         case "5":
             print("Velitel opouští základnu!")
             break
+        
+        case "6":
+            armada.ulozDoSouboru()
+
+        case "7":
+            armada.nactiZeSouboru()
 
         case _:
             print("Neplatná volba. Zkus to znovu.")
+
